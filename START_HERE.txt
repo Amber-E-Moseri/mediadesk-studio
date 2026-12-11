@@ -1,0 +1,55 @@
+MEDIADESK STUDIO 1.5 — Windows
+
+1. Extract this ZIP to a NEW permanent folder. Close any previous MediaDesk
+   instance after its current job finishes. Double-click Launch_MediaDesk.bat.
+   Python 3.10+ with Tkinter and FFmpeg/ffprobe must already be available.
+2. Video: choose Compress · target % or Compress · target MB. Choose H.265 for
+   efficient compression, or H.264 for compatibility. Set a sensible resolution,
+   audio bitrate and Fast preset. The target is an estimate from average bitrate,
+   not a guaranteed encode. If the actual result misses the target or is not
+   smaller, MediaDesk discards the temporary file and reports it, preserving the
+   source. There is no automatic re-encode. Choose a less ambitious target.
+3. Audio: select MP3 and Convert · allow larger for M4A -> MP3. Choose 128 kbps
+   (or 96 for speech). For MP3 compression choose Compress · quality and a lower
+   bitrate. Conversion may produce a larger file; compression cannot retain one.
+4. Queue: add files anytime. Start processing handles pending files only. If you
+   add files while the batch is active, they remain Ready for the next batch.
+   Existing completed rows and outputs stay intact. Failed or rejected attempts
+   require deliberate retry via Redo selected. Select rows and click Redo selected
+   to repeat them, including with different settings. This makes a new output;
+   it does not overwrite the old output. Queue state is session-local.
+5. Transcription: open Transcription in the sidebar. Paste your Deepgram API key
+   into the masked field (or set DEEPGRAM_API_KEY in your environment). It is held
+   in memory for the current session only, not saved in app settings. Do not share
+   the key in chat or commit it. Add M4A, MP3, MP4 or other recordings, select
+   Nova-3 language, diarization, and optional keyterms. Verify the USD/minute rate
+   and approve the estimated cost before sending audio to Deepgram. Pricing is
+   editable: prerecorded PAYG defaults on Dec 11, 2026 are English .0043,
+   multilingual .0052, diarization included, keyterms +.0013 per minute.
+   Pricing: https://deepgram.com/pricing.md
+   No Claude/API is used for local compression or conversion. Transcription sends
+   audio to Deepgram via TLS. Only send recordings you are authorized to share.
+   The app does NOT use another AI to generate teaching notes.
+6. Transcription outputs: raw.json, transcript.txt, timestamped.txt, subtitles.srt,
+   subtitles.vtt, quality_report.json in a separate folder for each recording.
+   Zero words, low word rate, long gaps and low-confidence words are flagged;
+   these are heuristics, NOT verified silence or human review.
+7. Duplicate safeguard: SHA-256 of original file bytes, persistent receipts under
+   %LOCALAPPDATA%\MediaDesk\deepgram_history. Renamed byte-identical inputs are
+   blocked; re-encoded recordings are not recognized as the same content. Prior
+   requests made outside MediaDesk are not automatically known. If a request fails
+   or is interrupted after reservation, the record remains blocked because it
+   may have incurred charges. Inspect billing/history before deliberately moving
+   that receipt out of the history directory and retrying. Never retry automatically.
+8. Video transcription prepares audio locally. Large or unsupported sources are
+   converted to compatible audio; source remains unchanged. Deepgram has a 2 GB
+   request limit; if prepared audio exceeds this, split the recording manually.
+   No arbitrary size cap is imposed on local compression/conversion. Stop batch
+   prevents later submissions; an in-flight cloud request may still be charged
+   and may take time to return. Do not kill the program during a paid request.
+9. Actual testing: existing engine regression suite, real M4A conversion, target
+   size and larger-output rejection, GUI queue add/skip/redo tested on Linux.
+   Deepgram exports and duplicate protections use mocked responses, not a live API.
+   Not tested on Windows or against your specific long recordings. Tkinter UI
+   follows the approved design's layout and colors, not pixel-identical rounded
+   browser styling. GPU acceleration and two-pass encoding are not included.

@@ -1,0 +1,31 @@
+Version 1.6 regression results (Linux, synthetic media, offline)
+PASS MP4 (H.264) 141390
+PASS MP4 (H.265) 125793
+PASS MKV (H.264) 140847
+PASS WebM (VP9) 146011
+PASS MP3 25224
+PASS M4A (AAC) 25930
+PASS WAV 178254
+PASS FLAC 107744
+PASS JPG 16454
+PASS PNG 50511
+PASS WebP 8970
+PASS downscale and duplicate filename protection
+PASS portrait video capped on short side (720x1280 -> 480x852)
+PASS transparent PNG -> JPG on white; opaque frames unchanged
+PASS 5.1 audio -> MP3
+PASS ZIP integrity
+PASS stale temp cleanup and free-space check
+PASS pre-start cancellation
+PASS mid-encode cancellation leaves nothing behind
+PASS original unchanged, no temp files
+
+All tests passed.
+PASS actual M4A -> MP3 conversion (larger conversion permitted)
+PASS larger compression output rejected and temp cleaned
+PASS target reduction on actual MP4
+PASS mocked Deepgram exports, persistent duplicate protection and ambiguous-request protection
+PASS zero-word quality flag
+PASS GUI: add during run, add after completion, skip completed, explicit redo
+ALL V1.5 TESTS PASSED (NO LIVE API REQUESTS)
+PASS embedded transcription navigation, session-only key and target mode

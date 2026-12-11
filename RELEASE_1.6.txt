@@ -1,0 +1,27 @@
+MEDIADESK STUDIO 1.6 — REFERENCE UI EDITION
+
+Name retained: MediaDesk Studio. This update adapts the supplied video and
+transcription screenshots into the working desktop application, not a mockup.
+
+Install: extract the complete folder, then double-click Launch_MediaDesk.bat.
+Requires Python 3.10+ with Tkinter, FFmpeg and ffprobe. No new pip packages.
+Do not replace files of a currently running job.
+
+Changes:
+- Dark teal rail, mint logo, rounded surfaces, green action buttons, pale gray
+  background and persistent breadcrumb header.
+- Video file queue, summary cards, right-hand settings and bottom progress
+  strip retained. Compact speed, current-stage ETA and elapsed time preserved.
+- Transcription now opens within the same main window and retains its queue
+  and key while switching workspaces. Navigation is disabled during paid calls.
+- Video settings scroll if the available height is insufficient.
+- Kept explicit redo, processing mode, target size and Deepgram cost review.
+  These additional controls intentionally differ from the older screenshots.
+- All media processing remains local; transcription sends audio to Deepgram
+  only after approval. API keys are session-only, never stored in settings.
+
+Testing: existing engine and v1.5 offline regression suites passed, plus the
+new embedded-navigation smoke test. Real media sample conversion and compression
+passed. No live Deepgram requests. Linux/Tk tests only; Windows appearance and
+performance may differ. Preview screenshots use a demonstration queue row, not
+an actual completed job. No GPU encoding, new cloud hosting or repository push.
