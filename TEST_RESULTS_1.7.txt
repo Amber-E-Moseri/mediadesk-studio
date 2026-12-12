@@ -1,0 +1,14 @@
+Environment: Linux, FFmpeg/ffprobe, Tkinter under Xvfb. Synthetic media only.
+
+PASS test_engine.py: video/audio/image formats, no overwrite, resizing,
+transparent PNG flattening, multichannel MP3, ZIP, cancellation, source integrity.
+PASS test_v15.py: M4A conversion, larger compression rejection, video target,
+mocked Deepgram export/duplicate/timeout guards, GUI batch skip/add/redo.
+PASS test_reference_ui.py: integrated transcription workspace, session key,
+target controls and small-window navigation.
+PASS test_v17.py: unequal video/audio duration extraction, early MP3 rejection,
+verified smaller target-miss preservation (simulated overshoot via real encode),
+invalid file followed by successful conversion, accessible error report,
+old error preserved across later batch.
+
+No live API requests, Windows runtime validation, or original user media tests.

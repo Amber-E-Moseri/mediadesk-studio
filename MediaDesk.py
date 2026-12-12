@@ -65,7 +65,7 @@ def enable_high_dpi():
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("MediaDesk Studio 1.6  |  Local media tools")
+        self.title("MediaDesk Studio 1.8  |  Local media tools")
         self.geometry(f"{min(1500,self.winfo_screenwidth()-40)}x{max(720,min(860,self.winfo_screenheight()-80))}")
         self.minsize(1100, 720)
         self.configure(bg=BG)
@@ -274,7 +274,7 @@ class App(tk.Tk):
         brand = tk.Frame(mark,bg="#102027")
         brand.pack(side="left",padx=9)
         tk.Label(brand,text="MediaDesk",bg="#102027",fg="white",font=F(11,"bold")).pack(anchor="w")
-        tk.Label(brand,text="STUDIO  /  1.6",bg="#102027",fg="#a6c5be",font=F(8)).pack(anchor="w")
+        tk.Label(brand,text="STUDIO  /  1.8",bg="#102027",fg="#a6c5be",font=F(8)).pack(anchor="w")
         tk.Label(rail,text="WORKSPACES",bg="#102027",fg="#8ea7ad",font=F(9,"bold")).pack(anchor="w",padx=20,pady=(0,8))
         style.configure("Nav.Toolbutton", background="#102027",foreground="#d2dce0",font=F(10),padding=(12,9),anchor="w",borderwidth=0,lightcolor="#102027",darkcolor="#102027")
         style.map("Nav.Toolbutton",background=[("selected","#234a43"),("active","#203e3c")],foreground=[("disabled","#87969b"),("selected","#ffffff")])
@@ -327,6 +327,8 @@ class App(tk.Tk):
         labelrow=ttk.Frame(monitor,style="FlatCard.TFrame")
         labelrow.grid(row=0,column=0,columnspan=3,sticky="ew")
         ttk.Label(labelrow,textvariable=self.stage_label,style="CardMuted.TLabel",font=F(9,"bold")).pack(side="left",padx=(0,8))
+        self.errorbtn = ttk.Button(labelrow,text="View errors",command=self.show_errors,state="disabled")
+        self.errorbtn.pack(side="right",padx=(6,0))
         ttk.Label(labelrow,textvariable=self.current,style="Card.TLabel",font=F(10,"bold")).pack(side="left")
         ttk.Label(labelrow,textvariable=self.total,style="CardMuted.TLabel").pack(side="right")
         track=tk.Canvas(monitor,height=6,bg=CARD,bd=0,highlightthickness=0)
@@ -376,17 +378,10 @@ class App(tk.Tk):
         cols = ("name", "size", "status", "output", "change")
         self.tree = ttk.Treeview(table, columns=cols, show="headings", selectmode="extended")
         scroll = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
-        def yset(a,b):
-            scroll.set(a,b)
-            if float(a)<=0 and float(b)>=1: scroll.grid_remove()
-            else: scroll.grid()
-        self.tree.configure(yscrollcommand=yset)
+        # Fixed scrollbar geometry: no grid changes inside scroll callbacks.
+        self.tree.configure(yscrollcommand=scroll.set)
         xscroll = ttk.Scrollbar(table,orient="horizontal",command=self.tree.xview)
-        def xset(a,b):
-            xscroll.set(a,b)
-            if float(a)<=0 and float(b)>=1: xscroll.grid_remove()
-            else: xscroll.grid()
-        self.tree.configure(xscrollcommand=xset)
+        self.tree.configure(xscrollcommand=xscroll.set)
         xscroll.grid(row=1,column=0,sticky="ew")
         for col, label, w, anchor in zip(
             cols,
@@ -423,11 +418,7 @@ class App(tk.Tk):
         canvas.grid(row=0,column=0,sticky="nsew")
         side_scroll=ttk.Scrollbar(side_card,orient="vertical",command=canvas.yview)
         side_scroll.grid(row=0,column=1,sticky="ns")
-        def scroll_set(a,b):
-            side_scroll.set(a,b)
-            if float(a)<=0 and float(b)>=1:side_scroll.grid_remove()
-            else:side_scroll.grid()
-        canvas.configure(yscrollcommand=scroll_set)
+        canvas.configure(yscrollcommand=side_scroll.set)
         side=ttk.Frame(canvas,style="FlatCard.TFrame",padding=2)
         inner=canvas.create_window((0,0),window=side,anchor="nw")
         def update_scroll(_=None):
@@ -534,6 +525,8 @@ class App(tk.Tk):
         for n, i in enumerate(self.tree.get_children()):
             tags = [t for t in self.tree.item(i, "tags") if t != "odd"]
             self.tree.item(i, tags=tags + (["odd"] if n % 2 else []))
+        if hasattr(self,"errorbtn"):
+            self.errorbtn.configure(state="normal" if self.errors else "disabled")
         if self.files:
             self.empty.place_forget()
             total = 0
@@ -798,6 +791,31 @@ class App(tk.Tk):
         else:
             subprocess.Popen(["xdg-open", str(p)])
 
+    def show_errors(self, ids=None):
+        entries = [(i, self.errors[i]) for i in (ids or self.errors) if i in self.errors]
+        if not entries:
+            return messagebox.showinfo("Processing errors", "No recorded errors in this queue.")
+        report = "\n\n".join(f"{self.tree.set(i, 'name')}\n{err}" for i,err in entries)
+        win = tk.Toplevel(self); win.title("MediaDesk · Processing report")
+        win.geometry("760x460"); win.transient(self)
+        ttk.Label(win,text="Processing report — originals remain unchanged",style="Section.TLabel").pack(anchor="w",padx=14,pady=10)
+        body = ttk.Frame(win); body.pack(fill="both",expand=True,padx=14)
+        scroll = ttk.Scrollbar(body); scroll.pack(side="right",fill="y")
+        content = tk.Text(body,wrap="word",yscrollcommand=scroll.set)
+        content.pack(fill="both",expand=True); scroll.configure(command=content.yview)
+        content.insert("1.0",report); content.configure(state="disabled")
+        controls=ttk.Frame(win); controls.pack(fill="x",padx=14,pady=10)
+        def copy():
+            self.clipboard_clear(); self.clipboard_append(report)
+        def save():
+            path=filedialog.asksaveasfilename(parent=win,defaultextension=".txt",filetypes=[("Text report","*.txt")])
+            if path:
+                try: Path(path).write_text(report,encoding="utf-8")
+                except OSError as e: messagebox.showerror("Unable to save",str(e),parent=win)
+        ttk.Button(controls,text="Copy report",command=copy).pack(side="left")
+        ttk.Button(controls,text="Save report",command=save).pack(side="left",padx=8)
+        ttk.Button(controls,text="Close",command=win.destroy).pack(side="right")
+
     def details(self, event=None):
         if self.busy:
             return
@@ -805,7 +823,7 @@ class App(tk.Tk):
         if not ids:
             return
         if ids[0] in self.errors:
-            return messagebox.showerror("Processing error", self.errors[ids[0]])
+            return self.show_errors(ids)
         p = next(p for p, i in self.files.values() if i == ids[0])
         self.status.set(f"Inspecting {p.name}…")
         try:
@@ -898,12 +916,10 @@ class App(tk.Tk):
         batch = [(p,i) for p,i in self.files.values() if i not in self.completed]
         if not batch:
             return messagebox.showinfo("Nothing pending", "Add new files or use Redo selected to repeat a completed job.")
-        try:
-            sizes = [p.stat().st_size for p, i in batch]
-        except OSError as e:
-            return messagebox.showerror(
-                "File missing", f"A selected file is no longer available.\n\n{e}"
-            )
+        sizes = []
+        for p, i in batch:
+            try: sizes.append(p.stat().st_size)
+            except OSError: sizes.append(1)  # report missing file individually; continue batch
         # Do not remove another process’s temporary outputs automatically.
         free = engine.free_space(out)
         # All completed outputs accumulate; input total is only a rough guide.
@@ -929,7 +945,6 @@ class App(tk.Tk):
         self.cancel.clear()
         self.set_busy(True)
         self.results = []
-        self.errors = {}
         self.save_settings()
         self.percent.set(0)
         self.total.set("Processing…")
@@ -1069,7 +1084,9 @@ class App(tk.Tk):
                     change = (1 - r["size"] / max(1, r["original"])) * 100
                     for i in ids:
                         self.completed.add(i)
-                        self.tree.set(i, "status", "✓ Done" if kind == "result" else "✓ Archived")
+                        self.tree.set(i, "status", "Target missed" if r.get("target_missed") else ("✓ Done" if kind == "result" else "✓ Archived"))
+                        if r.get("target_missed"):
+                            self.errors[i] = f"Requested target: {size(r['target_bytes'])}; actual: {size(r['size'])}. Smaller output retained at {r['path']}. Target not achieved."
                         self.tree.item(i, tags=("done",))
                         self.tree.set(i, "output", size(r["size"]) if kind == "result" else "ZIP")
                         self.tree.set(
@@ -1077,7 +1094,7 @@ class App(tk.Tk):
                             "change",
                             f"−{change:.1f}%" if change >= 0 else f"+{-change:.1f}%",
                         )
-                        if change < 0 and kind == "result":
+                        if (change < 0 or r.get("target_missed")) and kind == "result":
                             self.tree.item(i, tags=("larger",))
                     self.status.set(f"Saved: {r['path']}")
                 elif kind == "not_smaller":
@@ -1087,6 +1104,7 @@ class App(tk.Tk):
                     self.tree.set(i,"status","Target missed" if err.startswith("Target missed") else "Not smaller")
                     self.tree.item(i,tags=("larger",))
                     self.status.set(err)
+                    self.errorbtn.configure(state="normal")
                 elif kind == "error":
                     _, i, err = event
                     self.errors[i] = err
@@ -1094,6 +1112,7 @@ class App(tk.Tk):
                     self.tree.set(i, "status", "✕ Failed")
                     self.status.set(err)
                     self.tree.item(i, tags=("failed",))
+                    self.errorbtn.configure(state="normal")
                     print(err, file=sys.stderr)
                 elif kind == "cancelled":
                     self.tree.set(event[1], "status", "Cancelled")
@@ -1105,9 +1124,10 @@ class App(tk.Tk):
                     self.saved_size.set(size(saved))
                     summary = f"Net saved: {size(saved)}  ·  " if self.results else ""
                     self.total.set(summary + f"took {duration(max(1, elapsed))}")
-                    self.current.set("Cancelled" if cancelled else ("Finished with errors" if failed else "Finished"))
-                    self.stage_label.set("CANCELLED" if cancelled else ("CHECK ERRORS" if failed else "COMPLETE"))
-                    self.active_name.set(f"{done} completed · {failed} failed")
+                    self.current.set("Cancelled" if cancelled else ("Finished with errors" if failed else ("Finished with warnings" if any(x.get("target_missed") for x in self.results) else "Finished")))
+                    warnings = sum(bool(x.get("target_missed")) for x in self.results)
+                    self.stage_label.set("CANCELLED" if cancelled else ("CHECK ERRORS" if failed or warnings else "COMPLETE"))
+                    self.active_name.set(f"{done-warnings} completed · {failed} failed · {warnings} target missed")
                     self.stage_progress.set(0 if cancelled else 100)
                     self.stage_speed.set("—")
                     self.stage_eta.set("—")
@@ -1115,7 +1135,7 @@ class App(tk.Tk):
                     self.elapsed_text.set(duration(max(1,elapsed)))
                     self.percent.set(0 if cancelled else 100)
                     self.status.set(
-                        f"{done} completed · {failed} failed. "
+                        f"{done-warnings} completed · {failed} failed · {warnings} target missed. "
                         + (
                             "Batch cancelled."
                             if cancelled
@@ -1131,12 +1151,12 @@ class App(tk.Tk):
                         self.status.set(
                             self.status.get()
                             + f" {larger} output(s) came out larger than the original"
-                            " (try Maximum compression or a lower resolution)."
+                            " (allowed in conversion mode)."
                         )
-                    if failed:
-                        self.status.set(
-                            self.status.get() + " Double-click failed rows for details."
-                        )
+                    if failed or warnings:
+                        self.status.set(self.status.get() + " Use View errors for the processing report.")
+                        if len(self.errors)==1:
+                            self.status.set(next(iter(self.errors.values())))
                 elif kind == "detail":
                     messagebox.showinfo("File details", event[1])
                     self.status.set("Ready")

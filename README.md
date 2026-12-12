@@ -17,10 +17,12 @@ Install Python 3 and FFmpeg (including ffprobe), extract the application, and do
 
 Media operations run on the device. Approved transcription sends audio to Deepgram and may incur API charges. Enter your own key in the transcription workspace or set `DEEPGRAM_API_KEY` locally. Never commit credentials, personal media, or transcripts.
 
-## Version 1.6
+## Version 1.8
 
-See [release notes](RELEASE_1.6.txt), [test results](TEST_RESULTS_1.6.txt) and the included test scripts. Existing tests were run in a Linux environment; Windows-specific and live Deepgram testing remain outstanding. This release is source-based, not a standalone compiled executable.
+The processing report is accessible from the progress card. Audio extraction validates the selected audio track, clearly oversized MP3 compression requests are rejected before encoding, and verified smaller video outputs that miss a size target are saved with an explicit warning.
+
+See [release notes](RELEASE_1.8.txt), [test results](TEST_RESULTS_1.8.txt) and the included test scripts. Existing tests were run in a Linux environment; Windows-specific and live Deepgram testing remain outstanding. This release is source-based, not a standalone compiled executable.
 
 ## Repository
 
-This repository is public. No license has been selected; public visibility alone does not grant an open-source license.
+No license has been selected; public visibility alone does not grant an open-source license.

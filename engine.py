@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -360,6 +361,36 @@ class NotSmaller(RuntimeError):
     pass
 
 
+def stream_duration(info, mode):
+    """Use selected audio duration, not the video/container duration, for extraction."""
+    if mode == "Audio":
+        try:
+            seconds = float((info.get("audio") or {}).get("duration"))
+            if math.isfinite(seconds) and seconds > 0:
+                return seconds
+        except (TypeError, ValueError):
+            pass
+        if info.get("video"):
+            return 0  # audio duration unknown; don't compare against unrelated video duration
+    seconds = info.get("duration", 0)
+    return seconds if math.isfinite(seconds) and seconds > 0 else 0
+
+
+def preflight(info, options, original_size):
+    mode = options["mode"]
+    if mode == "Audio" and not info.get("audio"):
+        raise ValueError("No audio stream found. Select a recording with audio.")
+    if mode == "Video" and not info.get("video"):
+        raise ValueError("No video stream found. Use the Audio workspace for audio files.")
+    if mode == "Audio" and options.get("require_smaller") and options["format"] == "MP3":
+        seconds = stream_duration(info, mode)
+        predicted = seconds * int(options.get("bitrate", "128")) * 1000 / 8
+        # CBR estimates are not exact. Reject only clearly oversized choices.
+        if seconds and predicted > original_size * 1.05:
+            raise NotSmaller(f"Not smaller (preflight): estimated MP3 {predicted/1048576:.1f} MB exceeds source {original_size/1048576:.1f} MB. Choose Convert · allow larger or a lower bitrate. No encoding performed.")
+
+
+
 def target_video_bitrate(target_bytes, seconds, audio_kbps):
     if seconds <= 0 or target_bytes <= 0:
         raise ValueError("A known duration and positive target size are required.")
@@ -386,24 +417,27 @@ def process_media(source, folder, options, tools, cancel, notify=lambda phase, p
         if mode != "Video" or options["target_bytes"] >= original_size:
             raise ValueError("Target must be below the original file size, in Video mode.")
         options["require_smaller"] = True
+    preflight(info, options, original_size)
+    expected_duration = stream_duration(info, mode)
     ext = output_extension(options)
     stem = source.stem + ("_compressed" if mode == "Video" else "_converted")
     final = unique_path(folder, stem, ext)
     tmp = folder / f"{TEMP_PREFIX}{uuid.uuid4().hex}.{ext}"
+    stage = "Encoding"
     try:
         notify("Encoding", 0)
         run_process(
             command(ffmpeg, source, tmp, info, options),
             cancel,
             lambda p: notify("Encoding", p),
-            info["duration"],
+            expected_duration,
             low_priority=True,
             telemetry=(lambda data: telemetry("Encoding", data)) if telemetry else None,
         )
         if options.get("require_smaller") and tmp.stat().st_size >= original_size:
-            raise NotSmaller("Not smaller: output discarded; original retained. Try a size target or lower bitrate.")
-        if options.get("target_bytes") and tmp.stat().st_size > options["target_bytes"]:
-            raise NotSmaller("Target missed: output discarded; original retained. Increase target or use a lower resolution.")
+            raise NotSmaller(f"Not smaller: encoded {tmp.stat().st_size/1048576:.1f} MB vs source {original_size/1048576:.1f} MB. Output discarded; original retained. Try a size target or lower bitrate, or Convert · allow larger.")
+        target_missed = bool(options.get("target_bytes") and tmp.stat().st_size > options["target_bytes"])
+        stage = "Verifying"
         notify("Verifying", 0)
         new = probe(tmp, ffprobe)
         if mode == "Video" and (not new["video"] or (info["audio"] and not new["audio"])):
@@ -414,11 +448,11 @@ def process_media(source, folder, options, tools, cancel, notify=lambda phase, p
             raise RuntimeError("Output has no image.")
         if (
             mode != "Image"
-            and info["duration"]
-            and abs(new["duration"] - info["duration"]) > max(1.0, info["duration"] * 0.001)
+            and expected_duration
+            and abs(stream_duration(new, mode) - expected_duration) > max(1.0, expected_duration * 0.001)
         ):
             raise RuntimeError(
-                f"Duration differs: {info['duration']:.2f}s vs {new['duration']:.2f}s"
+                f"Duration differs: expected {expected_duration:.2f}s vs {stream_duration(new, mode):.2f}s"
             )
         if options.get("decode", True):
             run_process(
@@ -433,6 +467,10 @@ def process_media(source, folder, options, tools, cancel, notify=lambda phase, p
             )
         if cancel.is_set():
             raise Cancelled("Cancelled")
+        stage = "Saving"
+        if target_missed:
+            stem += "_target_missed"
+            final = unique_path(folder, stem, ext)
         final = _claim(tmp, final, folder, stem, ext)
         notify("Done", 100)
         return {
@@ -440,7 +478,13 @@ def process_media(source, folder, options, tools, cancel, notify=lambda phase, p
             "original": source.stat().st_size,
             "size": final.stat().st_size,
             "duration": new["duration"],
+            "target_missed": target_missed,
+            "target_bytes": options.get("target_bytes"),
         }
+    except (Cancelled, NotSmaller):
+        raise
+    except Exception as e:
+        raise RuntimeError(f"{stage}: {e}") from e
     finally:
         tmp.unlink(missing_ok=True)
 

@@ -20,9 +20,8 @@ def install_rounding(root, style, bg, card, line, green):
         args=[]
         for state,f,b in states:args.append((state,rounded(f,b,r,outside)))
         style.element_create(name,'image',p,*args,border=r+1,padding=0,sticky='nsew')
-    element('Studio.Card',card,line,9,outside=bg)
-    style.layout('Card.TFrame',[('Studio.Card',{'sticky':'nsew'})])
-    style.configure('Card.TFrame',background=card,relief='flat',borderwidth=0)
+    # Large surfaces use native rendering; retain rounded small controls.
+    style.configure('Card.TFrame',background=card,bordercolor=line,relief='solid',borderwidth=1)
     style.configure('FlatCard.TFrame',background=card,borderwidth=0,relief='flat')
     def button(sty,name,fill,stroke,fg,hover,disabled,focus=None,outside=card):
         element(name,fill,stroke,6, [('disabled',disabled,stroke),('active',hover,stroke)]+([('focus',fill,focus)] if focus else []),outside=outside)

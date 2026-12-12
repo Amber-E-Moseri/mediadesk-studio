@@ -1,4 +1,4 @@
-MEDIADESK STUDIO 1.5 — Windows
+MEDIADESK STUDIO 1.8 — Windows
 
 1. Extract this ZIP to a NEW permanent folder. Close any previous MediaDesk
    instance after its current job finishes. Double-click Launch_MediaDesk.bat.
@@ -6,13 +6,16 @@ MEDIADESK STUDIO 1.5 — Windows
 2. Video: choose Compress · target % or Compress · target MB. Choose H.265 for
    efficient compression, or H.264 for compatibility. Set a sensible resolution,
    audio bitrate and Fast preset. The target is an estimate from average bitrate,
-   not a guaranteed encode. If the actual result misses the target or is not
-   smaller, MediaDesk discards the temporary file and reports it, preserving the
-   source. There is no automatic re-encode. Choose a less ambitious target.
+   not a guaranteed encode. If the output is not smaller, MediaDesk discards it. If it is smaller but
+   misses the target, MediaDesk retains it after verification, with a
+   _target_missed filename and a warning, not a successful target status.
+   There is no automatic re-encode.
 3. Audio: select MP3 and Convert · allow larger for M4A -> MP3. Choose 128 kbps
    (or 96 for speech). For MP3 compression choose Compress · quality and a lower
    bitrate. Conversion may produce a larger file; compression cannot retain one.
-4. Queue: add files anytime. Start processing handles pending files only. If you
+4. Errors: click View errors in the progress card to read, copy or save the
+   report. Errors remain available across batches in the current session.
+   Queue: add files anytime. Start processing handles pending files only. If you
    add files while the batch is active, they remain Ready for the next batch.
    Existing completed rows and outputs stay intact. Failed or rejected attempts
    require deliberate retry via Redo selected. Select rows and click Redo selected

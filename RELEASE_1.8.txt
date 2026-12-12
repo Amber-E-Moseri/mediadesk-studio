@@ -1,0 +1,19 @@
+MediaDesk Studio 1.8 — rendering regression fix
+
+Baseline: v1.7. Compared actual v1.5, v1.6, v1.7 distributions.
+v1.5 and v1.6 engine.py are byte-identical. v1.6 introduced nine-slice
+image elements for large ttk cards, rounded small widgets and dynamically
+hidden scrollbars. A controlled redraw benchmark isolates the large image
+surfaces as a major performance regression.
+
+Fix: native ttk rendering for large cards; retain the teal/mint layout,
+rounded small controls, embedded transcription and all v1.7 engine features.
+Scrollbars reserve stable space rather than modifying layout in callbacks.
+The card corners are now square, and scrollbars remain visible. No changes
+to codecs, quality settings, CPU thread limits, Deepgram request behaviour,
+or queue processing logic. No changes to existing user settings or files.
+
+Other possible responsiveness risks remain: synchronous metadata probes
+in transcription import and file-system work during media batch preparation.
+They predate the redesign and were not isolated as the reported regression.
+Windows runtime validation is required before declaring the freeze resolved.

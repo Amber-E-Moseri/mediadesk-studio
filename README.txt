@@ -1,4 +1,4 @@
-MEDIADESK STUDIO 1.6 — REFERENCE UI EDITION
+MEDIADESK STUDIO 1.7 — REFERENCE UI EDITION
 
 Name retained: MediaDesk Studio. This update adapts the supplied video and
 transcription screenshots into the working desktop application, not a mockup.
@@ -128,7 +128,7 @@ WHAT'S NEW IN 1.1
 - Options (operation, format, quality, resolution, bitrate, speed) are remembered between sessions.
 - FFmpeg auto-detection in common Windows install locations.
 - Add folder skips hidden and system files (desktop.ini, Thumbs.db). Delete key removes selected rows.
-- Outputs that ended up larger than the original are highlighted, with a tip in the summary.
+- Larger outputs are allowed only when not using a smaller-file requirement. Compression rejects them; a verified smaller video that misses the target is retained with a warning.
 - File details now show frame rate and audio channels. Sizes use the same units as Windows Explorer.
 - A ZIP failure now marks every file in the archive, not just the first.
 - Launcher checks for Python 3.10+ with Tkinter and explains how to fix it.

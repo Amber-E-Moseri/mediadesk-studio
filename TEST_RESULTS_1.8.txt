@@ -1,0 +1,21 @@
+Environment: Linux with Tk 8.6/Xvfb, FFmpeg/ffprobe. Synthetic files only.
+20-resize benchmark: 30 queued files, long names, Tk scaling 2.0,
+window sizes 1120x760,1120x850,1366x768,1500x860,1100x720 repeated four times.
+Median redraw timings from comparable runs:
+  v1.5 8.4 ms
+  v1.6 364 ms
+  v1.7 409 ms
+  v1.7 fixed scrollbars alone 357 ms
+  v1.7 native cards + fixed scrollbars 26.3 ms
+  v1.7 fully native renderer without other changes 9.1 ms
+Final v1.8 regression run: 27.7 ms median, 70.6 ms max.
+PASS test_responsiveness.py: resize and workspace navigation
+PASS test_reference_ui.py: embedded transcription, target controls, key not stored
+PASS test_v17.py: audio duration verification, MP3 preflight, target miss,
+invalid-file batch continuation, accessible error report
+PASS test_v15.py: real M4A/MP3 conversion and target compression,
+mock Deepgram exports and duplicate guards, batch queue and redo
+PASS test_engine.py: all formats, archive, cancel, original preservation
+
+The benchmark demonstrates a rendering regression and a targeted correction,
+not a reproduction of the Windows hang. No live Deepgram requests made.

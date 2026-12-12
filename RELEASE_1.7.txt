@@ -1,0 +1,20 @@
+MEDIADESK STUDIO 1.7 — conversion and failure recovery
+
+Based on the GitHub-ready v1.6 source archive. Keeps the teal/mint UI,
+transcription workspace, local FFmpeg workflows and pending-only queue.
+
+- View errors opens a report with actual per-file failure messages; copy or
+  save the report locally. Reports persist across batches in the current session.
+- Audio extraction verifies against selected audio duration, not the unrelated
+  video duration. An unavailable audio duration in a video is not invented.
+- Clearly oversized MP3 CBR compression choices are rejected before encoding.
+  Conversion mode still permits a larger result intentionally.
+- A smaller video which misses a size target is retained after normal verification
+  and named _target_missed. It is not counted as target success. Larger
+  compression outputs are still rejected. No automatic re-encoding.
+- Missing or invalid media in a batch fails individually; later files continue.
+- Existing successful outputs and source files are never overwritten.
+
+Target encoding is still a single-pass estimate, not a guaranteed size.
+The exact failure from the user's original 44-minute job was not available.
+Windows-specific and paid Deepgram verification remain outstanding.
